@@ -52,21 +52,12 @@ const corsHeaders = {
     'Access-Control-Allow-Headers': 'Content-Type',
 };
 
-// 处理 OPTIONS 预检请求
-function handleOptions() {
-    return new Response(null, {
-        status: 204,
-        headers: corsHeaders
-    });
-}
-
 // 构建消息历史
 function buildMessages(previousMessages, currentMessage) {
     const messages = [
         { role: 'system', content: SKILL_PROMPT }
     ];
     
-    // 添加历史消息（最多保留最近 10 轮）
     const recentMessages = previousMessages.slice(-10);
     recentMessages.forEach(msg => {
         messages.push({
@@ -75,7 +66,6 @@ function buildMessages(previousMessages, currentMessage) {
         });
     });
     
-    // 添加当前消息
     messages.push({ role: 'user', content: currentMessage });
     
     return messages;
@@ -106,94 +96,100 @@ async function callDeepSeek(apiKey, messages) {
     return data.choices[0].message.content;
 }
 
-// 主处理函数
-async function handleRequest(request, env) {
-    // 处理预检请求
-    if (request.method === 'OPTIONS') {
-        return handleOptions();
-    }
-    
-    // 只处理 POST 请求
-    if (request.method !== 'POST') {
-        return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-            status: 405,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-    }
-    
-    try {
-        // 检查 API Key
-        const apiKey = env.DEEPSEEK_API_KEY;
-        if (!apiKey) {
-            throw new Error('DEEPSEEK_API_KEY 未配置');
-        }
-        
-        // 解析请求
-        const body = await request.json();
-        const { messages: previousMessages = [], currentMessage } = body;
-        
-        if (!currentMessage) {
-            throw new Error('缺少消息内容');
-        }
-        
-        // 构建消息
-        const messages = buildMessages(previousMessages, currentMessage);
-        
-        // 调用 API
-        const response = await callDeepSeek(apiKey, messages);
-        
-        return new Response(JSON.stringify({ content: response }), {
-            status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-        
-    } catch (error) {
-        console.error('Error:', error);
-        return new Response(JSON.stringify({ error: error.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-    }
-}
-
-// 静态文件服务（用于前端）
-async function serveStatic(request, env, ctx) {
-    const url = new URL(request.url);
-    let path = url.pathname;
-    
-    // 默认页面
-    if (path === '/' || path === '') {
-        path = '/index.html';
-    }
-    
-    // 尝试从 KV 或直接返回
-    // 这里使用 Cloudflare Pages 的静态文件服务
-    // Workers 只处理 API 路由
-    
-    if (path.startsWith('/api/')) {
-        return handleRequest(request, env);
-    }
-    
-    // 其他路由返回 index.html（SPA 支持）
-    if (path !== '/index.html' && path !== '/style.css' && path !== '/app.js') {
-        // 如果是前端路由，返回 index.html
-        return env.ASSETS.fetch(request);
-    }
-    
-    return env.ASSETS.fetch(request);
-}
-
 // Worker 入口
 export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
         
-        // API 路由
-        if (url.pathname.startsWith('/api/')) {
-            return handleRequest(request, env);
+        // CORS 预检
+        if (request.method === 'OPTIONS') {
+            return new Response(null, {
+                status: 204,
+                headers: corsHeaders
+            });
         }
         
-        // 静态文件
-        return serveStatic(request, env, ctx);
+        // API 路由
+        if (url.pathname === '/api/chat' && request.method === 'POST') {
+            try {
+                const apiKey = env.DEEPSEEK_API_KEY;
+                if (!apiKey) {
+                    throw new Error('DEEPSEEK_API_KEY 未配置');
+                }
+                
+                const body = await request.json();
+                const { messages: previousMessages = [], currentMessage } = body;
+                
+                if (!currentMessage) {
+                    throw new Error('缺少消息内容');
+                }
+                
+                const messages = buildMessages(previousMessages, currentMessage);
+                const response = await callDeepSeek(apiKey, messages);
+                
+                return new Response(JSON.stringify({ content: response }), {
+                    status: 200,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+                });
+                
+            } catch (error) {
+                return new Response(JSON.stringify({ error: error.message }), {
+                    status: 500,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+                });
+            }
+        }
+        
+        // 静态文件 - 使用 Worker Sites
+        return getAssetFromKV(request, env, ctx);
     }
 };
+
+// 从 KV 获取静态资源
+async function getAssetFromKV(request, env, ctx) {
+    const url = new URL(request.url);
+    let path = url.pathname;
+    
+    if (path === '/' || path === '') {
+        path = '/index.html';
+    }
+    
+    // 移除开头的斜杠
+    const key = path.slice(1);
+    
+    try {
+        const value = await env.__STATIC_CONTENT.get(key, 'arrayBuffer');
+        
+        if (!value) {
+            // 如果找不到，返回 index.html（SPA）
+            const indexValue = await env.__STATIC_CONTENT.get('index.html', 'arrayBuffer');
+            if (!indexValue) {
+                return new Response('Not Found', { status: 404 });
+            }
+            return new Response(indexValue, {
+                headers: { 'Content-Type': 'text/html' }
+            });
+        }
+        
+        // 根据扩展名设置 Content-Type
+        const ext = path.split('.').pop().toLowerCase();
+        const contentTypes = {
+            'html': 'text/html',
+            'css': 'text/css',
+            'js': 'text/javascript',
+            'json': 'application/json',
+            'png': 'image/png',
+            'jpg': 'image/jpeg',
+            'svg': 'image/svg+xml'
+        };
+        
+        return new Response(value, {
+            headers: { 
+                'Content-Type': contentTypes[ext] || 'application/octet-stream'
+            }
+        });
+        
+    } catch (error) {
+        return new Response('Internal Server Error', { status: 500 });
+    }
+}
