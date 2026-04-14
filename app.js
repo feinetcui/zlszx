@@ -100,7 +100,7 @@ class ChatApp {
     }
     
     async callAPI(content) {
-        const response = await fetch('/api/chat', {
+        const response = await fetch('https://zhangxuefeng-web.17228904.workers.dev/api/chat', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
