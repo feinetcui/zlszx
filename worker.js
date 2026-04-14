@@ -1,6 +1,6 @@
 /**
- * Cloudflare Worker - 张老师教育咨询后端
- * 使用 DeepSeek API
+ * Cloudflare Worker - 张老师教育咨询 API
+ * 只处理 API 请求，前端由 Cloudflare Pages 托管
  */
 
 // 张老师思维框架 System Prompt
@@ -99,8 +99,6 @@ async function callDeepSeek(apiKey, messages) {
 // Worker 入口
 export default {
     async fetch(request, env, ctx) {
-        const url = new URL(request.url);
-        
         // CORS 预检
         if (request.method === 'OPTIONS') {
             return new Response(null, {
@@ -109,8 +107,8 @@ export default {
             });
         }
         
-        // API 路由
-        if (url.pathname === '/api/chat' && request.method === 'POST') {
+        // 只处理 POST /api/chat
+        if (request.method === 'POST') {
             try {
                 const apiKey = env.DEEPSEEK_API_KEY;
                 if (!apiKey) {
@@ -140,56 +138,12 @@ export default {
             }
         }
         
-        // 静态文件 - 使用 Worker Sites
-        return getAssetFromKV(request, env, ctx);
+        // 其他请求返回提示
+        return new Response(JSON.stringify({ 
+            message: '张老师教育咨询 API',
+            usage: 'POST /api/chat with { currentMessage: "你的问题" }'
+        }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
     }
 };
-
-// 从 KV 获取静态资源
-async function getAssetFromKV(request, env, ctx) {
-    const url = new URL(request.url);
-    let path = url.pathname;
-    
-    if (path === '/' || path === '') {
-        path = '/index.html';
-    }
-    
-    // 移除开头的斜杠
-    const key = path.slice(1);
-    
-    try {
-        const value = await env.__STATIC_CONTENT.get(key, 'arrayBuffer');
-        
-        if (!value) {
-            // 如果找不到，返回 index.html（SPA）
-            const indexValue = await env.__STATIC_CONTENT.get('index.html', 'arrayBuffer');
-            if (!indexValue) {
-                return new Response('Not Found', { status: 404 });
-            }
-            return new Response(indexValue, {
-                headers: { 'Content-Type': 'text/html' }
-            });
-        }
-        
-        // 根据扩展名设置 Content-Type
-        const ext = path.split('.').pop().toLowerCase();
-        const contentTypes = {
-            'html': 'text/html',
-            'css': 'text/css',
-            'js': 'text/javascript',
-            'json': 'application/json',
-            'png': 'image/png',
-            'jpg': 'image/jpeg',
-            'svg': 'image/svg+xml'
-        };
-        
-        return new Response(value, {
-            headers: { 
-                'Content-Type': contentTypes[ext] || 'application/octet-stream'
-            }
-        });
-        
-    } catch (error) {
-        return new Response('Internal Server Error', { status: 500 });
-    }
-}
