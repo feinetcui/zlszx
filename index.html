@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>张老师 · 教育咨询</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 左侧面板 - 人物介绍 -->
+        <aside class="sidebar">
+            <div class="profile-card">
+                <div class="avatar-wrapper">
+                    <div class="avatar">
+                        <span>张</span>
+                    </div>
+                    <div class="status-dot"></div>
+                </div>
+                <h1 class="profile-name">张老师</h1>
+                <p class="profile-tagline">教育咨询 · 思维顾问</p>
+                
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-value">4000万+</span>
+                        <span class="stat-label">全网粉丝</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value">5个</span>
+                        <span class="stat-label">核心模型</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="core-models">
+                <h3 class="section-title">核心心智模型</h3>
+                <div class="model-list">
+                    <div class="model-item">
+                        <span class="model-icon">🎯</span>
+                        <span class="model-text">社会筛子论</span>
+                    </div>
+                    <div class="model-item">
+                        <span class="model-icon">⚡</span>
+                        <span class="model-text">选择 > 努力</span>
+                    </div>
+                    <div class="model-item">
+                        <span class="model-icon">📊</span>
+                        <span class="model-text">就业倒推法</span>
+                    </div>
+                    <div class="model-item">
+                        <span class="model-icon">🏠</span>
+                        <span class="model-text">阶层现实主义</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="quick-questions">
+                <h3 class="section-title">常见问题</h3>
+                <div class="question-chips">
+                    <button class="chip" data-question="小孩几岁开始学编程合适？">小孩学编程</button>
+                    <button class="chip" data-question="高考志愿怎么填？">高考志愿</button>
+                    <button class="chip" data-question="普通家庭孩子选什么专业好？">选专业</button>
+                    <button class="chip" data-question="考研值得吗？">考研</button>
+                </div>
+            </div>
+            
+            <footer class="sidebar-footer">
+                <p>基于张老师公开言论提炼</p>
+                <p class="copyright">仅供学习参考</p>
+            </footer>
+        </aside>
+        
+        <!-- 主聊天区域 -->
+        <main class="chat-main">
+            <header class="chat-header">
+                <div class="header-info">
+                    <h2>教育咨询对话</h2>
+                    <span class="online-status">在线中</span>
+                </div>
+                <button class="clear-btn" id="clearBtn" title="清空对话">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                    </svg>
+                </button>
+            </header>
+            
+            <div class="chat-messages" id="chatMessages">
+                <!-- 欢迎消息 -->
+                <div class="message assistant">
+                    <div class="message-avatar">张</div>
+                    <div class="message-content">
+                        <div class="message-text">
+                            <p>我跟你说，有什么教育上的问题尽管问。</p>
+                            <p>志愿填报、专业选择、考研方向、职业规划——这些事你要是搞不清楚，很容易走弯路。</p>
+                            <p><strong>你先说说，你家孩子什么情况？分数多少？哪个省的？家里做什么的？</strong></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input-area">
+                <div class="input-wrapper">
+                    <textarea 
+                        id="messageInput" 
+                        placeholder="输入你的问题..." 
+                        rows="1"
+                        maxlength="500"
+                    ></textarea>
+                    <button class="send-btn" id="sendBtn" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="input-hint">按 Enter 发送，Shift+Enter 换行</p>
+            </div>
+        </main>
+    </div>
+    
+    <!-- 加载动画 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

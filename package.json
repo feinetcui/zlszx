@@ -1,0 +1,23 @@
+{
+  "name": "zhangxuefeng-web",
+  "version": "1.0.0",
+  "description": "张老师教育咨询 - AI对话界面",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "pages:deploy": "wrangler pages deploy . --project-name=zhangxuefeng-web"
+  },
+  "keywords": [
+    "zhangxuefeng",
+    "education",
+    "ai",
+    "chat",
+    "deepseek"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  }
+}
